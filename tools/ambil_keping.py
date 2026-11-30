@@ -43,10 +43,17 @@ def lab(a: np.ndarray) -> np.ndarray:
 
 
 def ambil(kosong: str, isi: str, peka: float, batas: float):
-    A = np.asarray(Image.open(kosong).convert("RGB")).astype(np.float32)
-    B = np.asarray(Image.open(isi).convert("RGB")).astype(np.float32)
-    if A.shape != B.shape:
-        sys.exit(f"Ukuran berbeda: {A.shape[1]}x{A.shape[0]} vs {B.shape[1]}x{B.shape[0]} — keping harus dari latar yang sama.")
+    a_img = Image.open(kosong).convert("RGB")
+    b_img = Image.open(isi).convert("RGB")
+    if a_img.size != b_img.size:
+        ra, rb = a_img.width / a_img.height, b_img.width / b_img.height
+        if abs(ra - rb) / ra > 0.01:
+            sys.exit(f"Bentuk gambar berbeda: {a_img.width}x{a_img.height} vs {b_img.width}x{b_img.height} — "
+                     "hasil harus dari latar yang sama tanpa dipotong (rasio 9:16).")
+        print(f"  ukuran hasil {b_img.width}x{b_img.height} disesuaikan ke {a_img.width}x{a_img.height}")
+        b_img = b_img.resize(a_img.size, Image.LANCZOS)
+    A = np.asarray(a_img).astype(np.float32)
+    B = np.asarray(b_img).astype(np.float32)
 
     d = np.sqrt(((lab(A) - lab(B)) ** 2).sum(2))
     d = cv2.GaussianBlur(d, (0, 0), 1.2)

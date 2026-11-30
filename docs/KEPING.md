@@ -1,5 +1,7 @@
 # Keping karakter & aturan cahaya
 
+> 📋 **Daftar gambar yang perlu dibuat, prosesnya, dan prompt-nya:** [PROMPT_KEPING_CAHAYA.md](PROMPT_KEPING_CAHAYA.md)
+
 Panduan untuk dua hal:
 1. **Keping**: karakter yang sedang beraktivitas (duduk makan, memasak, belajar, tidur, mencuci, ...) dipisah dari latar,
    supaya bisa **dipasang & dilepas** seperti puzzle.

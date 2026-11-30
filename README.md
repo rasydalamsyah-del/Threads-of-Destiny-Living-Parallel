@@ -6,7 +6,8 @@ Game Android (portrait) oleh **Valerius Games**. Aplikasi Android native (Kotlin
 > 📋 **Catatan progres & rencana:** [docs/PROGRES.md](docs/PROGRES.md) ·
 > ✍️ **Cara menulis naskah:** [docs/NASKAH.md](docs/NASKAH.md) ·
 > 🎨 **Prompt gambar AI:** [docs/PROMPT_GAMBAR.md](docs/PROMPT_GAMBAR.md) ·
-> 🧩 **Keping karakter & aturan cahaya:** [docs/KEPING.md](docs/KEPING.md)
+> 🧩 **Keping karakter & aturan cahaya:** [docs/KEPING.md](docs/KEPING.md) ·
+> 🖌️ **Daftar & prompt gambar keping/cahaya:** [docs/PROMPT_KEPING_CAHAYA.md](docs/PROMPT_KEPING_CAHAYA.md)
 
 ## Alur pembuka
 

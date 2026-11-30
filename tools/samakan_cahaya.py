@@ -18,7 +18,9 @@ itu juga ikut dikoreksi lalu lembarnya disusun ulang.
 Mode --semua (disarankan): semua latar disamakan ke TARGET angka per jam, terpisah untuk ruang dalam & luar
 (data/latar.txt "tempat"). Gambar dasar disamakan ke target jam aslinya ("waktu"), versi jam (_pagi, ...) ke target
 jamnya. Target bisa diubah di TARGET di bawah. Lihat hasilnya dengan tools/cek_cahaya.py.
-  python3 tools/samakan_cahaya.py --semua [--coba] [--kekuatan 0.75]
+  python3 tools/samakan_cahaya.py --semua [--coba] [--kekuatan 0.75] [--hanya nama1 nama2 ...]
+  Jalankan --semua penuh SEKALI saja; untuk gambar baru pakai --hanya (tools/proses_masuk.py melakukannya otomatis),
+  supaya gambar lama tidak terus disimpan ulang.
 
 Pemakaian (mode acuan gambar):
   pip install pillow numpy opencv-python-headless
@@ -155,14 +157,14 @@ def keluarga_dasar(nama: str):
     return out
 
 
-def semua(kekuatan: float, coba: bool):
+def semua(kekuatan: float, coba: bool, hanya=None):
     lab_, dalam = baca_latar()
     files = sorted(os.path.splitext(f)[0] for f in os.listdir(LATAR) if f.endswith(".jpg"))
     lembar_ubah = set()
     for n in files:
         if "__" in n or "-" in n:
             continue  # gambar berisi orang ikut keluarganya
-        if n in LEWATI:
+        if n in LEWATI or (hanya is not None and n not in hanya):
             continue
         if n in lab_:
             t = lab_[n]  # gambar dasar: waktu aslinya
@@ -196,7 +198,10 @@ def semua(kekuatan: float, coba: bool):
 def main():
     if "--semua" in sys.argv:
         kek = float(sys.argv[sys.argv.index("--kekuatan") + 1]) if "--kekuatan" in sys.argv else 0.75
-        semua(kek, "--coba" in sys.argv)
+        hanya = None
+        if "--hanya" in sys.argv:
+            hanya = {x for x in sys.argv[sys.argv.index("--hanya") + 1:] if not x.startswith("--")}
+        semua(kek, "--coba" in sys.argv, hanya)
         return
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--acuan", nargs="+", required=True, help="jam=nama_gambar, mis. pagi=ruang_makan_pagi")
