@@ -80,6 +80,8 @@ jobs:
       # APK terbaru juga dipasang di halaman Releases -> "latest-build",
       # supaya bisa langsung diunduh dari HP tanpa file zip.
       - name: Perbarui rilis "latest-build"
+        # hanya dari main: build uji dari branch lain tidak boleh menimpa APK yang sedang dipakai
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -503,6 +503,10 @@ Tips tambahan:
 
 ## 4. Background
 
+> **Penting:** karakter yang sedang beraktivitas (duduk makan, memasak, belajar, tidur) dibuat sebagai
+> **keping** dengan inpainting di atas latar kosong, dan versi pagi/siang/sore/malam dibuat dari satu induk.
+> Lihat [KEPING.md](KEPING.md).
+
 Simpan di `app/src/main/assets/latar/` dengan **nama file persis** seperti di tabel (format `.jpg`).
 Tempel **blok gaya** + **tambahan background** di setiap prompt.
 

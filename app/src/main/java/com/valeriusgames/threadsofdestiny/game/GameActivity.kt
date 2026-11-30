@@ -7,6 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
@@ -1329,9 +1333,12 @@ class GameActivity : Activity() {
         // orang: sudah tergambar di latar (latar/<lokasi>__<orang>.jpg) → area sentuh tak terlihat di badannya.
         // Bila gambar gabungan itu belum ada, latar kosong yang tampil → tanda nama selalu terlihat.
         if (!walking) {
-            val drawn = shownBgFile?.let { stripTimeVariant(it.substringBefore('-')) } == presenceFile(loc)
+            val keping = shownSusunan
+            val drawn = keping != null || shownBgFile?.let { stripTimeVariant(it.substringBefore('-')) } == presenceFile(loc)
+            // area sentuh mengikuti keping orang itu (tengah-bawah keping), bila ada
+            fun kepingSpot(id: String) = keping?.of(id)?.let { k -> GameData.PersonSpot(id, k.x + k.w / 2f, k.y + k.h, k.h) }
             peopleAt(loc).forEach { c ->
-                val spot = loc.people.firstOrNull { it.charId == c.id } ?: GameData.PersonSpot(c.id, 0.5f, 0.80f, 0.36f)
+                val spot = kepingSpot(c.id) ?: loc.people.firstOrNull { it.charId == c.id } ?: GameData.PersonSpot(c.id, 0.5f, 0.80f, 0.36f)
                 if (drawn) {
                     addTapZone(spot.x, spot.y, spot.height, sc) { turnAndMeet(c) }
                     if (hints) addMarker("💬 ${c.name}", spot.x, spot.y - spot.height, 0) { turnAndMeet(c) }
@@ -1341,7 +1348,7 @@ class GameActivity : Activity() {
             }
             // orang yang tidur: posisi khusus "<id>_tidur" di lokasi.txt
             sleepersAt(loc).forEach { c ->
-                val spot = loc.people.firstOrNull { it.charId == "${c.id}_tidur" }
+                val spot = kepingSpot(c.id) ?: loc.people.firstOrNull { it.charId == "${c.id}_tidur" }
                     ?: loc.people.firstOrNull { it.charId == c.id } ?: GameData.PersonSpot(c.id, 0.5f, 0.80f, 0.20f)
                 if (drawn) {
                     addTapZone(spot.x, spot.y, spot.height, sc) { tapSleeper(c) }
@@ -1567,6 +1574,80 @@ class GameActivity : Activity() {
     }
     /** File latar yang sedang tampil (bisa versi khusus, mis. rumah_warung_malam). */
     private var shownBgFile: String? = null
+    /** Latar + keping yang sedang tampil (null = tanpa keping). */
+    private var shownSusunan: Panggung.Susunan? = null
+
+    // ---------------- keping: karakter beraktivitas sebagai lapisan 2 ----------------
+
+    /** Lembar keping per karakter: assets/keping/<id>.txt (+ <id>.png). Lihat docs/KEPING.md. */
+    private val kepingAtlas: Map<String, List<Keping>> by lazy {
+        (assets.list("keping") ?: emptyArray()).filter { it.endsWith(".txt") }.associate { f ->
+            val id = f.removeSuffix(".txt")
+            id to try {
+                KepingAtlas.parse(id, assets.open("keping/$f").bufferedReader().use { it.readText() })
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+    private val kepingSheets = HashMap<String, Bitmap?>()
+
+    private fun kepingSheet(id: String): Bitmap? = kepingSheets.getOrPut(id) {
+        try {
+            assets.open("keping/$id.png").use { BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Susunan tanpa pose: siapa memakai keping apa. null bila ada yang belum punya keping (pakai gambar lama). */
+    private fun kepingPlain(name: String): Panggung.Susunan? {
+        if (memoryMode || !presenceOn() || kepingAtlas.isEmpty()) return null
+        val base = bgBaseFile(name)
+        // naskah sedang mengganti gambar lokasi ini → ikuti naskah
+        if (vars["latar_$base"]?.trim()?.let { it.isNotEmpty() && it != "-" && it in latarFiles } == true) return null
+        val loc = gameData.locations[base] ?: return null
+        val orang = peopleAt(loc).map { Panggung.Orang(it.id) } +
+            sleepersAt(loc).map { Panggung.Orang(it.id, tidur = true) }
+        return Panggung.susun(base, timeKey(), isDayOff(loc), orang, kepingAtlas)
+    }
+
+    /** Susunan yang tampil sekarang, termasuk pose menoleh (diketuk / sedang berbicara). */
+    private fun kepingSusunan(name: String): Panggung.Susunan? {
+        val plain = kepingPlain(name) ?: return null
+        val pose = poseChar?.let { it to poseFrame }
+            ?: speakChar?.let { who -> plain.of(who)?.let { k -> Panggung.poseFrames(k, kepingAtlas).maxOrNull() }?.let { who to it } }
+            ?: return plain
+        val loc = gameData.locations[bgBaseFile(name)] ?: return plain
+        val orang = peopleAt(loc).map { Panggung.Orang(it.id) } +
+            sleepersAt(loc).map { Panggung.Orang(it.id, tidur = true) }
+        return Panggung.susun(bgBaseFile(name), timeKey(), isDayOff(loc), orang, kepingAtlas, pose) ?: plain
+    }
+
+    /** Nomor pose keping (2, 3, ...) untuk tokoh ini di lokasi sekarang. */
+    private fun kepingFrames(id: String): List<Int> {
+        val k = bgName?.let { kepingPlain(it) }?.of(id) ?: return emptyList()
+        return Panggung.poseFrames(k, kepingAtlas)
+    }
+
+    /** Tempel keping (lapisan 2) di atas latar kosong (lapisan 1) menjadi satu gambar. */
+    private fun composeKeping(bmp: Bitmap, s: Panggung.Susunan): Bitmap {
+        val out = if (bmp.isMutable) bmp else bmp.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(out)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        val w = out.width.toFloat()
+        val h = out.height.toFloat()
+        for (k in s.keping) {
+            val sheet = kepingSheet(k.owner) ?: continue
+            canvas.drawBitmap(
+                sheet,
+                Rect(k.sx, k.sy, k.sx + k.sw, k.sy + k.sh),
+                RectF(k.x * w, k.y * h, (k.x + k.w) * w, (k.y + k.h) * h),
+                paint,
+            )
+        }
+        return out
+    }
 
     /** "kos_kamar" = kamar kos yang sedang disewa (latar/kos_rel_utara.jpg, dst.) bila gambarnya ada. */
     private fun bgBaseFile(name: String): String =
@@ -1607,6 +1688,8 @@ class GameActivity : Activity() {
     private var poseFrame = 0
 
     private fun bgFileNow(name: String): String {
+        // semua orang di sini punya keping → latar kosong + keping (kunci "latar+id:keping...")
+        kepingSusunan(name)?.let { return it.key }
         val f = bgFileNowPlain(name)
         poseChar?.let { who ->
             if (!presenceOn()) return f
@@ -1630,7 +1713,7 @@ class GameActivity : Activity() {
             else -> def.id
         }
         val plain = bgFileNowPlain(name)
-        val target = wanted?.takeIf { id -> (2..5).any { "$plain-$id$it" in latarFiles } }
+        val target = wanted?.takeIf { id -> (2..5).any { "$plain-$id$it" in latarFiles } || kepingFrames(id).isNotEmpty() }
         if (target == speakChar) return
         speakChar = target
         bg.show(loadBackground(name), memoryMode, StoryScript.Motion.NONE, instant = true, time = bgTimeMatrix()) {}
@@ -1640,6 +1723,7 @@ class GameActivity : Activity() {
 
     /** Nomor pose (2, 3, ...) yang tersedia untuk tokoh ini di gambar latar sekarang. 1 = gambar biasa. */
     private fun poseFramesFor(id: String): List<Int> {
+        kepingFrames(id).takeIf { it.isNotEmpty() }?.let { return it }
         val f = bgName?.let { bgFileNowPlain(it) } ?: return emptyList()
         return (2..5).filter { "$f-$id$it" in latarFiles }
     }
@@ -1695,17 +1779,41 @@ class GameActivity : Activity() {
         val base = bgBaseFile(name)
         val file = bgFileNow(name)
         if (vars["latar_$base"]?.trim()?.let { it.isNotEmpty() && it != "-" && it in latarFiles } == true) return null
-        val plain = file.substringBefore('-') // gambar pose "<file>-<id><n>" mengikuti gambar dasarnya
+        // gambar pose "<file>-<id><n>" mengikuti gambar dasarnya; "latar+id:keping" mengikuti latarnya,
+        // jadi keping (lapisan 2) selalu diwarnai sama persis dengan latarnya (lapisan 1)
+        val plain = file.substringBefore('+').substringBefore('-')
         if (stripTimeVariant(plain) != plain) return null
         return TimeLook.matrix(gameData.backgroundTimes[plain] ?: gameData.backgroundTimes[base], timeKey())
     }
 
-    /** Karakter digambar dengan cahaya siang: ikut menyesuaikan jam, tapi lebih lembut dari latar. */
+    /** Warna rata-rata gambar latar yang tampil (sebelum diwarnai jam), untuk pewarnaan karakter. */
+    private var bgAvg: FloatArray? = null
+
+    private fun averageColor(bmp: Bitmap): FloatArray? = try {
+        val small = Bitmap.createScaledBitmap(bmp, 24, 40, true)
+        var r = 0f; var g = 0f; var b = 0f
+        val px = IntArray(small.width * small.height)
+        small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
+        for (c in px) { r += Color.red(c); g += Color.green(c); b += Color.blue(c) }
+        if (small !== bmp) small.recycle()
+        floatArrayOf(r / px.size, g / px.size, b / px.size)
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
+     * Karakter ikut cahaya latar yang SEDANG TAMPIL: warna rata-rata latar (sesudah diwarnai jam) menentukan
+     * seberapa redup & ke arah warna apa karakter diwarnai. Ruang berlampu kuning → hangat, cahaya bulan → kebiruan.
+     */
     private fun updateCharTint() {
         if (!::charLayer.isInitialized) return
         val name = bgName
-        val m = if (name == null || gameData.backgroundTimes[bgBaseFile(name)] == "tetap") null
-            else TimeLook.blend(TimeLook.matrix("siang", timeKey()), 0.45f)
+        val avg = bgAvg
+        val m = if (name == null || timeKey() == null || gameData.backgroundTimes[bgBaseFile(name)] == "tetap") null
+            else if (avg != null) {
+                val shown = TimeLook.apply(bgTimeMatrix() ?: TimeLook.IDENTITY, intArrayOf(avg[0].toInt(), avg[1].toInt(), avg[2].toInt()))
+                TimeLook.fromBackground(floatArrayOf(shown[0].toFloat(), shown[1].toFloat(), shown[2].toFloat()))
+            } else TimeLook.blend(TimeLook.matrix("siang", timeKey()), 0.45f)
         if (m == null) {
             charLayer.setLayerType(View.LAYER_TYPE_NONE, null)
         } else {
@@ -1734,14 +1842,28 @@ class GameActivity : Activity() {
         updateCharTint()
     }
 
-    private fun loadBackground(name: String): Bitmap? = loadBackgroundRaw(name)?.also { bgImgW = it.width; bgImgH = it.height }
+    private fun loadBackground(name: String): Bitmap? =
+        loadBackgroundRaw(name)?.also { bgImgW = it.width; bgImgH = it.height; bgAvg = averageColor(it) }
 
     private fun loadBackgroundRaw(name: String): Bitmap? {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
         val file = bgFileNow(name)
         shownBgFile = file
         lastTimeLookKey = "$name|${timeKey()}|${life.kosId}|$file"
-        if (file != name) {
+        val susunan = if ('+' in file) kepingSusunan(name)?.takeIf { it.key == file } else null
+        shownSusunan = susunan
+        if (susunan != null) {
+            val mutable = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inMutable = true }
+            for (ext in listOf("jpg", "jpeg", "png", "webp")) {
+                val bmp = try {
+                    assets.open("latar/${susunan.latar}.$ext").use { BitmapFactory.decodeStream(it, null, mutable) }
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                return composeKeping(bmp, susunan)
+            }
+        }
+        if (file != name && '+' !in file) {
             for (ext in listOf("jpg", "jpeg", "png", "webp")) {
                 try {
                     return assets.open("latar/$file.$ext").use { BitmapFactory.decodeStream(it, null, opts) }

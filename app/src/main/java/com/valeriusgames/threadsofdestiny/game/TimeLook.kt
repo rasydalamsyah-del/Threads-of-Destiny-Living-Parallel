@@ -45,6 +45,28 @@ object TimeLook {
         return m
     }
 
+    /** Perbandingan warna rata-rata latar siang biasa (merah, hijau, biru ÷ kecerahan) dan kecerahannya. */
+    private val REF_RATIO = floatArrayOf(1.10f, 0.98f, 0.91f)
+    private const val REF_LUM = 140f
+
+    /**
+     * Pewarnaan karakter yang mengikuti cahaya LATAR YANG SEDANG TAMPIL, bukan rumus jam yang tetap.
+     * [avg] = warna rata-rata latar (0..255, sesudah latar diwarnai jam).
+     * Ruang berlampu kuning di malam hari → karakter lebih redup & hangat; dermaga malam → redup & kebiruan;
+     * latar siang biasa → karakter hampir tidak berubah. Karakter tidak pernah dibuat lebih terang dari aslinya.
+     */
+    fun fromBackground(avg: FloatArray, amount: Float = 0.55f): FloatArray {
+        val lum = (0.2126f * avg[0] + 0.7152f * avg[1] + 0.0722f * avg[2]).coerceAtLeast(1f)
+        val k = (lum / REF_LUM).coerceIn(0.35f, 1f)
+        // karakter tetap sedikit lebih terang dari latarnya supaya wajahnya terbaca
+        val dim = 1f - (1f - k) * 0.85f
+        val scale = FloatArray(3) { i ->
+            val tint = (avg[i] / lum / REF_RATIO[i]).coerceIn(0.7f, 1.35f)
+            (1f + (dim * tint - 1f) * amount).coerceIn(0.3f, 1.15f)
+        }
+        return diag(scale, FloatArray(3))
+    }
+
     /** Campuran identitas ↔ [m] (untuk karakter: ikut menyesuaikan, tapi lebih lembut). */
     fun blend(m: FloatArray?, amount: Float): FloatArray? {
         m ?: return null

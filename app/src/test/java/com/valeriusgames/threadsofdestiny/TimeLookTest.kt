@@ -19,6 +19,35 @@ class TimeLookTest {
         assertTrue("malam kebiruan", sky[2] > sky[0])
     }
 
+    private fun scales(avg: FloatArray): FloatArray { val m = TimeLook.fromBackground(avg); return floatArrayOf(m[0], m[6], m[12]) }
+
+    @Test fun characterBarelyChangesInDaylight() {
+        // rata-rata latar siang (ruang_tengah_siang.jpg)
+        scales(floatArrayOf(175f, 150f, 134f)).forEach { assertTrue("siang ≈ asli ($it)", it in 0.93f..1.07f) }
+    }
+
+    @Test fun characterFollowsWarmLampLitRoomAtNight() {
+        // ruang_tengah_malam.jpg: lampu kuning → karakter redup & hangat, BUKAN kebiruan
+        val s = scales(floatArrayOf(119f, 73f, 51f))
+        assertTrue("lebih redup", s.all { it < 1f })
+        assertTrue("hangat: merah > biru", s[0] > s[2] + 0.1f)
+    }
+
+    @Test fun characterFollowsBlueMoonlight() {
+        // dermaga_malam.jpg: cahaya bulan → redup & kebiruan
+        val s = scales(floatArrayOf(55f, 50f, 64f))
+        assertTrue("lebih redup", s.all { it < 0.85f })
+        assertTrue("kebiruan", s[2] > s[0])
+    }
+
+    @Test fun characterNeverBrighterThanOriginal() {
+        // latar sangat terang tidak membuat karakter silau
+        scales(floatArrayOf(250f, 250f, 250f)).forEach { assertTrue(it <= 1.15f) }
+        val m = TimeLook.fromBackground(floatArrayOf(250f, 245f, 240f))
+        val c = TimeLook.apply(m, intArrayOf(120, 120, 120))
+        assertTrue(c.all { it <= 135 })
+    }
+
     @Test fun eveningIsWarm() {
         val c = TimeLook.apply(TimeLook.matrix("siang", "sore")!!, intArrayOf(180, 180, 180))
         assertTrue(c[0] > c[2] + 30)

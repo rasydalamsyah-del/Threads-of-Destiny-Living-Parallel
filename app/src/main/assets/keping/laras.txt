@@ -1,0 +1,4 @@
+# Lembar keping laras — dibuat otomatis oleh tools/buat_lembar.py, jangan diubah manual.
+# nama | latar | x, y, lebar, tinggi (di latar, 0..1) | x, y, lebar, tinggi (di lembar, piksel)
+kamar_laras | kamar_laras | 0.5260, 0.3451, 0.1764, 0.2231 | 0, 0, 166, 373
+kamar_laras_malam | kamar_laras_malam | 0.4304, 0.3529, 0.4240, 0.2183 | 168, 0, 399, 365
