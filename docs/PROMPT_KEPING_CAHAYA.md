@@ -187,14 +187,12 @@ Keping baru dipakai game setelah **semua** orang yang sedang ada di tempat itu p
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `ayah__ruang_makan_siang.jpg` | `sitting at the dining table eating lunch, faded blue work shirt with rolled-up sleeves, towel over one shoulder` |
-|---|---|
 | `laras__ruang_makan_siang.jpg` | `sitting at the dining table eating lunch, plain orange t-shirt` |
 
 **Ruang makan — makan malam (17:45–18:30)** · buat dua set: latar `ruang_makan.jpg` (sore) **dan** `ruang_makan_malam.jpg` (malam)
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `ayah__ruang_makan.jpg` / `ayah__ruang_makan_malam.jpg` | `sitting at the dining table having dinner, relaxed, plain t-shirt and sarong` |
-|---|---|
 | `ibu__ruang_makan.jpg` / `ibu__ruang_makan_malam.jpg` | `sitting at the dining table, pouring tea for the family` |
 | `laras__ruang_makan.jpg` / `laras__ruang_makan_malam.jpg` | `sitting at the dining table, chatting cheerfully while eating, orange t-shirt` |
 
@@ -202,20 +200,17 @@ Keping baru dipakai game setelah **semua** orang yang sedang ada di tempat itu p
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `ibu__dapur_pagi.jpg` (05:00–06:15, latar `dapur_pagi.jpg` **yang baru**) | `standing at the stove, back half-turned to the viewer, stirring a wok with a spatula, cooking breakfast` |
-|---|---|
 | `ibu__dapur.jpg` (17:15–17:45, latar `dapur.jpg`) | `standing at the counter cutting vegetables on a wooden board, cooking dinner` |
 
 **Halaman belakang — Ayah (05:30–06:15) · latar `halaman_belakang_pagi.jpg`**
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `ayah__halaman_belakang_pagi.jpg` | `standing by the well, bending forward, washing his face with water from a metal bucket, towel over his shoulder, rubber boots` |
-|---|---|
 
 **Ruang tengah**
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `ayah__ruang_tengah.jpg` (16:00–17:45, latar `ruang_tengah.jpg`) | `sitting on the wooden sofa, leaning back, listening to a small old radio on the side table, holding a glass of black coffee` |
-|---|---|
 | `ibu__ruang_tengah_malam.jpg` (18:30–21:00, latar `ruang_tengah_malam.jpg`) | `sitting on the sofa folding laundry, a small pile of clothes beside her, glancing at the TV` |
 | `laras__ruang_tengah_malam.jpg` (18:30–20:30) | `sitting on the floor mat near the low table, drawing in an old notebook with crayons, wearing pink pajamas` |
 
@@ -223,14 +218,12 @@ Keping baru dipakai game setelah **semua** orang yang sedang ada di tempat itu p
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `laras__kamar_laras_siang.jpg` (14:00–15:00, latar `kamar_laras_siang.jpg`) | `sitting at her desk with her back to the viewer, drawing in a notebook, school bag hanging on the chair` |
-|---|---|
 | `laras__kamar_laras_tidur.jpg` (21:00–06:15, latar `kamar_laras_malam.jpg`) | `sleeping in her bed under the floral blanket, hugging a teddy bear, pink pajamas, desk lamp OFF` |
 
 **Rumah & warung · latar `rumah_warung.jpg`**
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `ibu__rumah_warung.jpg` (07:15–17:15) | `standing behind the snack stall table, frying bananas in a wok, arranging fried snacks on trays` |
-|---|---|
 | `ayah__rumah_warung.jpg` (13:00–16:00) | `sitting on a low plastic stool beside the stall, mending a fishing net on his lap, a small old radio next to him` |
 | `laras__rumah_warung.jpg` (16:00–17:15, Minggu pagi) | `helping at the stall, carrying a tray of fried snacks, orange t-shirt` |
 
@@ -238,14 +231,12 @@ Keping baru dipakai game setelah **semua** orang yang sedang ada di tempat itu p
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `laras__lapangan.jpg` (Minggu / libur 14:00–16:00) | `flying a kite, holding the string with both hands, looking up and laughing, orange t-shirt` |
-|---|---|
 | `bayu__lapangan.jpg` (15:00–17:30) | `playing football, about to kick the ball` |
 
 **Dermaga**
 | Simpan sebagai | Aktivitas |
 |---|---|
 | `sekar__dermaga_sore.jpg` (15:30–17:15, latar `dermaga_sore.jpg`) | `sitting on the edge of the pier, legs hanging, reading a book` |
-|---|---|
 | `bayu__dermaga_sore.jpg` / `bayu__dermaga_malam.jpg` (17:30–18:30) | `standing on the pier, throwing small stones into the sea` |
 | `ayah__dermaga_malam.jpg` (18:30–19:15, latar `dermaga_malam.jpg`) | `standing next to his small wooden fishing boat, coiling a rope, an oil lantern at his feet` |
 
