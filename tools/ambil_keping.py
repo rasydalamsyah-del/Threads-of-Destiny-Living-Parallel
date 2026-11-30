@@ -3,10 +3,10 @@
 Ambil KEPING karakter yang sedang beraktivitas (lapisan 2) dari sepasang gambar:
 latar kosong + latar yang sama dengan karakter di dalamnya.
 
-Syarat agar hasilnya bersih: gambar kedua dibuat dengan INPAINTING di atas latar kosong
-(AI hanya menggambar di area yang ditandai, sisa ruangan tidak berubah sama sekali).
-Bila AI menggambar ulang seluruh ruangan, cahaya lantai/dinding ikut berubah dan keping jadi bercak;
-alat ini menolak pasangan seperti itu (lihat --batas).
+Paling bersih: gambar kedua dibuat dengan INPAINTING di atas latar kosong (sisa ruangan tidak berubah).
+Hasil edit AI biasa (seluruh gambar digambar ulang tipis-tipis, mis. dari tools/buat_gambar.py) juga bisa:
+alat memakai "cara lembut" — ambil daerah karakter saja, samakan warnanya, tepi dihaluskan. Ditolak bila
+ruangannya bergeser / di-zoom / berubah terlalu banyak.
 
 Hasil disimpan di seni/keping/<id_karakter>/<nama_keping>.png (+ .txt berisi posisinya), lalu
 lembar (spritesheet) karakter itu langsung disusun ulang ke app/src/main/assets/keping/ (tools/buat_lembar.py).
@@ -42,6 +42,51 @@ def lab(a: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(a.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
 
 
+def _match_warna(B, A, luar):
+    """Samakan warna B ke A (rata-rata & sebaran LAB), dihitung dari daerah di luar karakter."""
+    la, lb = lab(A), lab(B)
+    out = lb.copy()
+    for c in range(3):
+        ma, sa = la[..., c][luar].mean(), la[..., c][luar].std() + 1e-3
+        mb, sb = lb[..., c][luar].mean(), lb[..., c][luar].std() + 1e-3
+        out[..., c] = (lb[..., c] - mb) * (sa / sb) + ma
+    return np.clip(cv2.cvtColor(out.astype(np.float32), cv2.COLOR_LAB2RGB) * 255, 0, 255)
+
+
+def _mask_lembut(A, B, T):
+    """Daerah karakter pada gambar yang digambar ulang seluruhnya: garis dihaluskan dulu supaya
+    pergeseran garis tipis di seluruh gambar tidak dianggap perubahan; ambil daerah beda terbesar."""
+    d = np.sqrt(((lab(cv2.GaussianBlur(A, (0, 0), 2.5)) - lab(cv2.GaussianBlur(B, (0, 0), 2.5))) ** 2).sum(2))
+    d = cv2.GaussianBlur(d, (0, 0), 4)
+    m = ndi.binary_opening(d > T, iterations=3)
+    lab_, n = ndi.label(m)
+    if n == 0:
+        return m
+    sz = ndi.sum(m, lab_, range(1, n + 1))
+    big = lab_ == (1 + int(np.argmax(sz)))
+    near = ndi.binary_dilation(big, iterations=25)
+    keep = [i + 1 for i in range(n) if sz[i] > 800 and (near & (lab_ == i + 1)).any()]
+    m = np.isin(lab_, keep)
+    m = ndi.binary_closing(m, iterations=10)
+    return ndi.binary_fill_holes(m)
+
+
+def ambil_lembut(A, B, T=14.0, batas_area=40.0):
+    """Cara cadangan untuk hasil AI biasa (bukan inpainting): potong daerah karakter, samakan warnanya
+    dengan latar, tepi dihaluskan lebar supaya menyatu. Sisa latar tetap persis aslinya."""
+    m0 = _mask_lembut(A, B, T)
+    Bc = _match_warna(B, A, ~ndi.binary_dilation(m0, iterations=20))
+    m = _mask_lembut(A, Bc, T)
+    area = 100 * m.mean()
+    if area == 0:
+        sys.exit("Tidak ditemukan karakter baru di gambar.")
+    if area > batas_area:
+        sys.exit(f"Daerah yang berubah {area:.0f}% (batas {batas_area:.0f}%): ruangannya ikut berubah terlalu banyak "
+                 "(bergeser/di-zoom/cahaya lain). Ulangi dengan perintah 'jangan ubah kamera & susunan'.")
+    alpha = cv2.GaussianBlur(ndi.binary_dilation(m, iterations=4).astype(np.float32), (0, 0), 3.5)
+    return Bc, alpha, area
+
+
 def ambil(kosong: str, isi: str, peka: float, batas: float):
     a_img = Image.open(kosong).convert("RGB")
     b_img = Image.open(isi).convert("RGB")
@@ -60,8 +105,14 @@ def ambil(kosong: str, isi: str, peka: float, batas: float):
     m = d > peka
     pct = 100 * m.mean()
     if pct > batas:
-        sys.exit(f"{pct:.0f}% gambar berubah (batas {batas:.0f}%). Ini bukan inpainting: ruangannya ikut digambar ulang.\n"
-                 "Buat ulang dengan inpainting di atas latar kosong, atau naikkan --batas bila memang sengaja.")
+        # bukan inpainting (AI menggambar ulang seluruh gambar): pakai cara lembut
+        Bc, alpha, area = ambil_lembut(A, B)
+        ys, xs = np.where(alpha > 0.01)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        rgba = np.dstack([Bc, alpha * 255]).round().astype(np.uint8)[y0:y1, x0:x1]
+        H, W = A.shape[:2]
+        print(f"  {pct:.0f}% gambar berubah (bukan inpainting) → cara lembut: daerah karakter {area:.0f}%")
+        return Image.fromarray(rgba, "RGBA"), (x0 / W, y0 / H, (x1 - x0) / W, (y1 - y0) / H), area
 
     # rapikan: tutup lubang kecil di badan, buang bintik derau JPEG
     m = ndi.binary_closing(m, iterations=3)

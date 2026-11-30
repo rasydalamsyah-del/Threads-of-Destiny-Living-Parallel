@@ -1,0 +1,69 @@
+# Daftar gambar yang dibuat otomatis oleh tools/buat_gambar.py (Pollinations).
+# Yang sudah ada hasilnya dilewati. Urutan = prioritas. Penjelasan: docs/PROMPT_KEPING_CAHAYA.md
+#
+# latar | <nama baru> | <dari gambar> | <jam: pagi/siang/sore/malam> | <tempat: dalam/luar>
+# keping | <id karakter> | <nama keping> | <aktivitas (bahasa Inggris)>
+#   latar kosong untuk keping dicari dari namanya (ruang_makan_pagi-2 → ruang_makan_pagi, kamar_laras_tidur → kamar_laras_malam)
+
+# --- latar yang salah jam (dibuat dulu, karena keping diambil dari latarnya) ---
+latar | dapur_pagi | dapur | pagi | dalam
+latar | kos_kamar_pagi | kos_kamar | pagi | dalam
+latar | kos_kamar_siang | kos_kamar | siang | dalam
+latar | kos_kamar_sore | kos_kamar | sore | dalam
+latar | toko_buku_pagi | toko_buku | pagi | dalam
+latar | toko_buku_siang | toko_buku | siang | dalam
+latar | toko_buku_sore | toko_buku | sore | dalam
+latar | kota_besar_pagi | kota_besar | pagi | luar
+latar | kota_besar_siang | kota_besar | siang | luar
+latar | kota_besar_malam | kota_besar | malam | luar
+latar | taman_kota_pagi | taman_kota | pagi | luar
+latar | taman_kota_siang | taman_kota | siang | luar
+latar | pelabuhan_pagi | pelabuhan | pagi | luar
+latar | pelabuhan_siang | pelabuhan | siang | luar
+latar | kos_cendana_pagi | kos_cendana | pagi | dalam
+latar | kos_cendana_siang | kos_cendana | siang | dalam
+latar | kos_pusat_pagi | kos_pusat | pagi | dalam
+latar | kos_pusat_siang | kos_pusat | siang | dalam
+latar | stasiun_besar_pagi | stasiun_besar | pagi | dalam
+latar | stasiun_besar_siang | stasiun_besar | siang | dalam
+
+# --- keping: ruang makan, sarapan ---
+keping | ayah | ruang_makan_pagi | sitting on the left wooden chair at the dining table, eating rice with fried fish, wearing a plain navy t-shirt and a blue plaid sarong, barefoot
+keping | ibu | ruang_makan_pagi | sitting on the right wooden chair at the dining table, scooping rice onto a plate, wearing a pink floral blouse and a cream apron
+keping | laras | ruang_makan_pagi | sitting on a chair at the far side of the dining table, eating breakfast quickly, wearing an Indonesian elementary school uniform: white short-sleeve shirt, red skirt, small red tie
+keping | laras | ruang_makan_pagi_libur | sitting on a chair at the far side of the dining table, eating breakfast with a sleepy face, wearing a plain orange t-shirt and shorts
+
+# --- dapur, halaman, tidur ---
+keping | ibu | dapur_pagi | standing at the stove with her back half-turned to the viewer, stirring a wok with a spatula, cooking breakfast
+keping | laras | kamar_laras_tidur | sleeping in her bed under the floral blanket, hugging a teddy bear, wearing pink pajamas, eyes closed
+keping | ayah | halaman_belakang_pagi | standing by the well, bending forward, washing his face with water from a metal bucket, a small towel over his shoulder, rubber boots
+
+# --- ruang tengah ---
+keping | ayah | ruang_tengah | sitting on the wooden sofa, leaning back, listening to a small old radio on the side table, holding a glass of black coffee
+keping | ibu | ruang_tengah_malam | sitting on the sofa folding laundry, a small pile of clothes beside her, glancing at the TV
+keping | laras | ruang_tengah_malam | sitting on the floor mat near the low table, drawing in an old notebook with crayons, wearing pink pajamas
+
+# --- ruang makan siang & malam ---
+keping | ayah | ruang_makan_siang | sitting at the dining table eating lunch, wearing a faded blue work shirt with rolled-up sleeves, a towel over one shoulder
+keping | laras | ruang_makan_siang | sitting at the dining table eating lunch, wearing a plain orange t-shirt
+keping | ayah | ruang_makan | sitting at the dining table having dinner, relaxed, plain t-shirt and sarong
+keping | ibu | ruang_makan | sitting at the dining table, pouring tea for the family
+keping | laras | ruang_makan | sitting at the dining table, chatting cheerfully while eating, plain orange t-shirt
+keping | ayah | ruang_makan_malam | sitting at the dining table having dinner, relaxed, plain t-shirt and sarong
+keping | ibu | ruang_makan_malam | sitting at the dining table, pouring tea for the family
+keping | laras | ruang_makan_malam | sitting at the dining table, chatting cheerfully while eating, plain orange t-shirt
+
+# --- kamar Laras siang, dapur sore ---
+keping | laras | kamar_laras_siang | sitting at her desk with her back to the viewer, drawing in a notebook, school bag hanging on the chair
+keping | ibu | dapur | standing at the counter cutting vegetables on a wooden board, cooking dinner
+
+# --- luar rumah ---
+keping | ibu | rumah_warung | standing behind the snack stall table, frying bananas in a wok, arranging fried snacks on trays
+keping | ayah | rumah_warung | sitting on a low plastic stool beside the stall, mending a fishing net on his lap, a small old radio next to him
+keping | laras | rumah_warung | helping at the stall, carrying a tray of fried snacks, plain orange t-shirt
+keping | laras | lapangan | flying a kite, holding the string with both hands, looking up and laughing, plain orange t-shirt
+keping | bayu | lapangan | playing football, about to kick the ball
+keping | sekar | dermaga_sore | sitting on the edge of the pier, legs hanging, reading a book
+keping | bayu | dermaga_sore | standing on the pier, throwing small stones into the sea
+keping | bayu | dermaga_malam | standing on the pier, throwing small stones into the sea
+keping | ayah | dermaga_malam | standing next to his small wooden fishing boat, coiling a rope, an oil lantern at his feet
