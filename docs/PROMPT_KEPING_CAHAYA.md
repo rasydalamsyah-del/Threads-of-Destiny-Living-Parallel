@@ -152,6 +152,15 @@ Style: modern Japanese anime visual novel art, clean thin lineart, soft cel shad
 No other people, no text.
 ```
 
+### Supaya wajah & postur sama persis dengan karakter aslinya
+- Lampirkan **dua** referensi: gambar karakter seluruh badan **dan** potongan wajahnya (close-up).
+  AI paling sering mengubah wajah bila hanya melihat badan kecil.
+- Tulis ciri wajib + larangan. Contoh Ayah: `lean wiry build (NOT muscular), narrow long face, fine age lines,
+  clearly visible grey strands at the temples, short stubble beard and thin mustache. Do NOT make him younger or more muscular.`
+  Ciri semua karakter ada di `tools/buat_gambar.py` (bagian `KARAKTER`).
+- Buat 2–3 versi, pilih yang paling mirip. Otomatis: `python3 tools/buat_gambar.py --hanya ayah --kandidat 3`,
+  lalu `--pilih seni/hasil_ai/<file>`.
+
 ### Prompt pose menoleh (opsional, untuk saat karakter diketuk / berbicara)
 Buka **hasil keping** (gambar yang sudah ada karakternya), tandai **kepala dan bahu saja**, lalu:
 ```

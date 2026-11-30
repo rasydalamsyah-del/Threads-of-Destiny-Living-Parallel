@@ -16,6 +16,9 @@ Pemakaian:
   python3 tools/buat_gambar.py --maks 3        # paling banyak 3 gambar
   python3 tools/buat_gambar.py --hanya ayah    # hanya baris yang memuat kata ini
   python3 tools/buat_gambar.py --coba          # tampilkan apa yang akan dibuat
+  python3 tools/buat_gambar.py --hanya ayah --kandidat 3     # 3 versi per keping untuk dipilih
+  python3 tools/buat_gambar.py --pilih seni/hasil_ai/ayah__ruang_makan_pagi__2.jpg
+  python3 tools/buat_gambar.py --ulang ayah/ruang_makan_pagi # buat ulang keping yang sudah ada
 """
 import argparse
 import base64
@@ -63,11 +66,28 @@ JAM = {
                        "and house windows glowing warm yellow. No sunlight.",
 }
 
+# Ciri wajib tiap karakter (diambil dari gambar karakter aslinya) + larangan, supaya wajah & postur tidak ditafsirkan ulang.
 KARAKTER = {
-    "ayah": "the father, Indonesian man, 44, fisherman, tanned skin, short black hair with a few grey strands, light stubble, lean strong build",
-    "ibu": "the mother, Indonesian woman, 41, warm motherly face, black hair in a low bun, small gold earrings, light tan skin",
-    "laras": "the little sister Laras, Indonesian girl, 11, black hair in two short pigtails with straight bangs, light tan skin, child-appropriate",
+    "ayah": ("the father, Indonesian fisherman, 44 years old. MUST match: lean wiry build with a slim waist and sinewy arms "
+             "(NOT muscular, NOT bulky), narrow long face with high cheekbones and a defined jaw, fine age lines around the "
+             "eyes and on the forehead, tired kind eyes, short messy black hair with clearly visible grey strands at the "
+             "temples, short stubble beard and thin mustache, deeply tanned sun-weathered skin. Do NOT make him younger, "
+             "rounder-faced or more muscular than the reference"),
+    "ibu": ("the mother, Indonesian woman, 41 years old. MUST match: soft full figure (plump, not slim), round warm motherly "
+            "face, black hair tied in a low bun with a few loose strands, small gold hoop earrings, light tan skin, gentle "
+            "smile. Do NOT make her younger or slimmer than the reference"),
+    "laras": ("the little sister Laras, Indonesian girl, 11 years old, small child body (much shorter than the adults), "
+              "round childish face, big bright brown eyes, black hair in two short pigtails with straight bangs, light tan "
+              "skin, child-appropriate. Do NOT make her look older than 11"),
+    "bayu": ("Bayu, Indonesian teenage boy, about 17, slim athletic build, short spiky black hair, tanned skin, bright "
+             "cheerful grin. Do NOT make him older or bulkier than the reference"),
+    "sekar": ("Sekar, Indonesian teenage girl, about 17, long straight black hair with a purple headband, round thin-framed "
+              "glasses, calm gentle face, slim build. Do NOT change her glasses or hairstyle"),
 }
+
+KUNCI_KARAKTER = ("Image 2 (full body) and image 3 (face close-up) show the SAME person and are the exact reference: "
+                  "keep the identical face shape, eyes, nose, mouth, eyebrows, facial hair, hairstyle, hair color, skin tone, "
+                  "age and body proportions. Only the pose, clothes (if described) and lighting may change.")
 
 
 def kunci_api():
@@ -107,6 +127,7 @@ def latar_sumber(nama):
 
 
 def ref_karakter(cid):
+    """(seluruh badan, wajah close-up) di atas latar abu-abu polos."""
     p = os.path.join(ASSETS, "karakter", cid + ".png")
     if not os.path.exists(p):
         p = os.path.join(ASSETS, "karakter", cid + ".webp")
@@ -114,8 +135,19 @@ def ref_karakter(cid):
     g = Image.new("RGBA", im.size, (128, 128, 128, 255))
     g.alpha_composite(im)
     g = g.convert("RGB")
-    g.thumbnail((640, 1100))
-    return g
+    # wajah: bagian atas badan (sekitar 33% tinggi), di tengah kepala
+    import numpy as np
+    a = np.asarray(im)[..., 3] > 20
+    ys, xs = np.where(a)
+    top, bottom = ys.min(), ys.max()
+    h = int((bottom - top) * 0.33)
+    head = xs[ys < top + h // 2]
+    cx = int(head.mean()) if len(head) else im.width // 2
+    face = g.crop((max(0, cx - h // 2 - h // 6), max(0, top - h // 10), min(im.width, cx + h // 2 + h // 6), top + h))
+    face = face.resize((768, int(768 * face.height / face.width)), Image.LANCZOS)
+    body = g.copy()
+    body.thumbnail((640, 1100))
+    return body, face
 
 
 def baca_daftar():
@@ -146,9 +178,28 @@ def main():
     p.add_argument("--hanya")
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--coba", action="store_true")
+    p.add_argument("--kandidat", type=int, default=1, help="jumlah versi per keping untuk dipilih (biaya ikut berlipat)")
+    p.add_argument("--ulang", nargs="*", default=[], help="buat ulang keping ini walau sudah ada, mis. ayah/ruang_makan_pagi")
+    p.add_argument("--pilih", help="pakai kandidat ini jadi keping, mis. seni/hasil_ai/ayah__ruang_makan_pagi__2.jpg")
     a = p.parse_args()
 
-    todo = [i for i in baca_daftar() if not sudah(i) and (not a.hanya or a.hanya in " ".join(i))]
+    if a.pilih:
+        nm = os.path.splitext(os.path.basename(a.pilih))[0].split("__")
+        cid, nama = nm[0], nm[1]
+        src = latar_sumber(nama)
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "ambil_keping.py"),
+                        os.path.join(LATAR, src + ".jpg"), a.pilih, cid, nama], check=True)
+        return
+    for u in ([] if a.coba else a.ulang):
+        cid, nama = u.split("/", 1)
+        for ext in (".png", ".txt"):
+            f = os.path.join(ROOT, "seni", "keping", cid, nama + ext)
+            if os.path.exists(f):
+                os.remove(f)
+
+    ulang = {tuple(u.split("/", 1)) for u in a.ulang}
+    todo = [i for i in baca_daftar() if (not sudah(i) or (i[0] == "keping" and (i[1], i[2]) in ulang))
+            and (not a.hanya or a.hanya in " ".join(i))]
     print(f"{len(todo)} gambar belum ada" + (f" (dibatasi {a.maks})" if a.maks < len(todo) else ""))
     os.makedirs(HASIL, exist_ok=True)
     dibuat = 0
@@ -172,19 +223,28 @@ def main():
                     print(f"lewati {cid}/{nama}: latar kosong belum ada")
                     continue
                 base = Image.open(os.path.join(LATAR, src + ".jpg")).convert("RGB")
-                desc = KARAKTER.get(cid, f"the character {cid} from image 2")
-                prompt = (f"Image 1 is the background scene. Image 2 is the character reference ({desc}). "
-                          f"Edit image 1: add exactly this one person from image 2, {aktivitas}. "
-                          "Same face, hair and body proportions as image 2, correct size compared to the furniture and doors. "
+                desc = KARAKTER.get(cid, f"the character {cid}")
+                prompt = (f"Image 1 is the background scene. {KUNCI_KARAKTER} The person is {desc}. "
+                          f"Edit image 1: add exactly this one person, {aktivitas}. "
+                          "Natural relaxed posture that fits the activity, correct size compared to the furniture and doors. "
                           "Do NOT change the camera, framing, zoom or composition: every wall, window, furniture and floor tile "
                           "must stay in exactly the same position and size. Keep the same light direction and colors as image 1, "
                           "natural contact shadows. " + STYLE + " No other people, no text.")
                 print(f"keping {cid + '/' + nama:28s} di {src} …", flush=True)
                 if a.coba:
                     continue
-                im = edit(a.model, prompt, [base, ref_karakter(cid)], ukuran(base), a.seed).resize(base.size, Image.LANCZOS)
-                f = os.path.join(HASIL, f"{cid}__{nama}.jpg")
-                im.save(f, quality=92)
+                body, face = ref_karakter(cid)
+                kandidat = []
+                for k in range(a.kandidat):
+                    im = edit(a.model, prompt, [base, body, face], ukuran(base), a.seed + k).resize(base.size, Image.LANCZOS)
+                    fk = os.path.join(HASIL, f"{cid}__{nama}__{k + 1}.jpg")
+                    im.save(fk, quality=92)
+                    kandidat.append(fk)
+                    print(f"    kandidat {k + 1}: {os.path.relpath(fk, ROOT)}")
+                if a.kandidat > 1:
+                    # beberapa kandidat: dipilih dulu (lihat seni/hasil_ai/), lalu: --pilih <file>
+                    continue
+                f = kandidat[0]
                 r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "ambil_keping.py"),
                                     os.path.join(LATAR, src + ".jpg"), f, cid, nama], capture_output=True, text=True)
                 print("   ", (r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr).strip() else "")
