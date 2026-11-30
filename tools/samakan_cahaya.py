@@ -15,7 +15,12 @@ gambar ruangan & jam yang sama yang berisi orang (dapur__ibu_pagi, dapur__ibu_pa
 warna ruangan tidak berganti saat orang datang/pergi. Keping di seni/keping/ yang diambil dari latar
 itu juga ikut dikoreksi lalu lembarnya disusun ulang.
 
-Pemakaian:
+Mode --semua (disarankan): semua latar disamakan ke TARGET angka per jam, terpisah untuk ruang dalam & luar
+(data/latar.txt "tempat"). Gambar dasar disamakan ke target jam aslinya ("waktu"), versi jam (_pagi, ...) ke target
+jamnya. Target bisa diubah di TARGET di bawah. Lihat hasilnya dengan tools/cek_cahaya.py.
+  python3 tools/samakan_cahaya.py --semua [--coba] [--kekuatan 0.75]
+
+Pemakaian (mode acuan gambar):
   pip install pillow numpy opencv-python-headless
   python3 tools/samakan_cahaya.py --acuan pagi=ruang_makan_pagi siang=ruang_tengah_siang malam=ruang_tengah_malam \\
       --gambar dapur_pagi kamar_laras_pagi ruang_tengah_pagi ... [--keluar folder] [--kekuatan 0.85] [--coba]
@@ -37,6 +42,16 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LATAR = os.path.join(ROOT, "app", "src", "main", "assets", "latar")
 SENI = os.path.join(ROOT, "seni", "keping")
 JAM = r"(pagi|siang|sore|malam)"
+
+# Target rata-rata (L = kecerahan 0..100, b = kehangatan: + kuning/jingga, - biru) per tempat & jam.
+# Diambil dari gambar yang sudah bagus: dalam = ruang_makan_pagi / ruang_tengah_siang / ruang_tengah / ruang_tengah_malam.
+TARGET = {
+    "dalam": {"pagi": (54, 15), "siang": (60, 11), "sore": (50, 26), "malam": (35, 20)},
+    "luar": {"pagi": (53, 13), "siang": (57, 6), "sore": (47, 25), "malam": (24, -14)},
+}
+
+# Tidak ikut --semua: warnanya tidak bisa dipaksa tanpa rusak (langit biru senja jadi keruh). Perlu gambar ulang.
+LEWATI = {"kota_besar"}
 
 
 def lab(img: Image.Image) -> np.ndarray:
@@ -94,7 +109,95 @@ def keping_dari(latar_nama: str):
     return out
 
 
+def baca_latar():
+    lab, dalam, cur = {}, set(), None
+    for line in open(os.path.join(ROOT, "app", "src", "main", "assets", "data", "latar.txt"), encoding="utf-8"):
+        line = line.split("#")[0].strip()
+        m = re.match(r"\[(.+)\]", line)
+        if m:
+            cur = m.group(1)
+        elif cur and line.startswith("waktu"):
+            lab[cur] = line.split("=", 1)[1].strip()
+        elif cur and line.startswith("tempat") and line.split("=", 1)[1].strip() == "dalam":
+            dalam.add(cur)
+    return lab, dalam
+
+
+def koreksi_target(img: Image.Image, target, kekuatan):
+    """Fungsi koreksi: kecerahan dikali (bukan ditambah, supaya hitam tetap hitam), kehangatan digeser."""
+    L = lab(img)
+    mL, mb = L[..., 0].mean(), L[..., 2].mean()
+    gain = float(np.clip((target[0] / max(mL, 1.0)) ** kekuatan, 0.75, 1.35))
+    shift_b = (target[1] - mb) * kekuatan
+
+    def apply(im: Image.Image) -> Image.Image:
+        has_alpha = im.mode == "RGBA"
+        alpha = im.getchannel("A") if has_alpha else None
+        X = lab(im)
+        X[..., 0] = np.clip(X[..., 0] * gain, 0, 100)
+        X[..., 2] = X[..., 2] + shift_b
+        rgb = cv2.cvtColor(X.astype(np.float32), cv2.COLOR_LAB2RGB)
+        res = Image.fromarray((np.clip(rgb, 0, 1) * 255).round().astype(np.uint8))
+        if has_alpha:
+            res.putalpha(alpha)
+        return res
+
+    return apply, gain, shift_b
+
+
+def keluarga_dasar(nama: str):
+    """latar dasar 'ruang_makan' → gambar berisi orang tanpa jam (ruang_makan__ayah, ...-ayah2)."""
+    out = []
+    for f in sorted(glob.glob(os.path.join(LATAR, nama + "__*.jpg"))):
+        n = os.path.splitext(os.path.basename(f))[0]
+        if jam(n) is None:
+            out.append(n)
+    return out
+
+
+def semua(kekuatan: float, coba: bool):
+    lab_, dalam = baca_latar()
+    files = sorted(os.path.splitext(f)[0] for f in os.listdir(LATAR) if f.endswith(".jpg"))
+    lembar_ubah = set()
+    for n in files:
+        if "__" in n or "-" in n:
+            continue  # gambar berisi orang ikut keluarganya
+        if n in LEWATI:
+            continue
+        if n in lab_:
+            t = lab_[n]  # gambar dasar: waktu aslinya
+            induk = n
+        else:
+            t = jam(n)
+            induk = re.sub(r"_" + JAM + r"$", "", n)
+        if t not in ("pagi", "siang", "sore", "malam"):
+            continue  # tetap / tidak dikenal
+        tempat = "dalam" if (n in dalam or induk in dalam) else "luar"
+        target = TARGET[tempat][t]
+        src = os.path.join(LATAR, n + ".jpg")
+        fix, gain, sb = koreksi_target(Image.open(src), target, kekuatan)
+        anggota = [n] + (keluarga_dasar(n) if n in lab_ else keluarga(n, t))
+        kep = keping_dari(n)
+        print(f"{n:24s} {tempat:5s} {t:5s} terang x{gain:.2f} hangat {sb:+5.1f}"
+              + (f"  + {len(anggota) - 1} gambar berorang" if len(anggota) > 1 else "")
+              + (f"  + {len(kep)} keping" if kep else ""))
+        if coba:
+            continue
+        for m in anggota:
+            path = os.path.join(LATAR, m + ".jpg")
+            fix(Image.open(path)).save(path, quality=90, optimize=True)
+        for k in kep:
+            fix(Image.open(k).convert("RGBA")).save(k, optimize=True)
+            lembar_ubah.add(os.path.basename(os.path.dirname(k)))
+    for k in sorted(lembar_ubah):
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "buat_lembar.py"), k], check=True)
+
+
 def main():
+    if "--semua" in sys.argv:
+        kek = float(sys.argv[sys.argv.index("--kekuatan") + 1]) if "--kekuatan" in sys.argv else 0.75
+        semua(kek, "--coba" in sys.argv)
+        return
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--acuan", nargs="+", required=True, help="jam=nama_gambar, mis. pagi=ruang_makan_pagi")
     p.add_argument("--gambar", nargs="+", required=True)

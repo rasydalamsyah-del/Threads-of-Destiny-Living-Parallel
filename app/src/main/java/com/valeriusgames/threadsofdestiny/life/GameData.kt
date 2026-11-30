@@ -30,6 +30,8 @@ class GameData private constructor(
     val locations: Map<String, LocationDef> = emptyMap(),
     /** Adegan cerita yang muncul saat waktu bebas (data/adegan.txt). */
     val scenes: List<SceneDef> = emptyList(),
+    /** Latar ruang DALAM (data/latar.txt "tempat = dalam"): malamnya lampu hangat, bukan cahaya bulan. */
+    val backgroundIndoor: Set<String> = emptySet(),
 ) {
 
     /**
@@ -485,9 +487,10 @@ class GameData private constructor(
             val chats = readSections(ctx, "data/obrolan.txt").map { (id, m) -> chat(id, m) }
             val msgs = readSections(ctx, "data/pesan.txt").map { (id, m) -> message(id, m) }
             val bgTimes = readSections(ctx, "data/latar.txt").associate { (id, m) -> id to (m["waktu"] ?: "tetap").trim().lowercase() }
+            val bgIndoor = readSections(ctx, "data/latar.txt").filter { (_, m) -> m["tempat"]?.trim()?.lowercase() == "dalam" }.map { it.first }.toSet()
             val locs = readSections(ctx, "data/lokasi.txt").associate { (id, m) -> id to location(id, m) }
             val scenes = readSections(ctx, "data/adegan.txt").map { (id, m) -> scene(id, m) }
-            return GameData(acts, items, chars, rels, topics, jobs, kos, docs, questions, events, posts, chats, msgs, bgTimes, locs, scenes)
+            return GameData(acts, items, chars, rels, topics, jobs, kos, docs, questions, events, posts, chats, msgs, bgTimes, locs, scenes, bgIndoor)
         }
 
         private fun readLines(ctx: Context, path: String): List<String> = try {

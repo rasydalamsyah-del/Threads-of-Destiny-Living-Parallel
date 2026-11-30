@@ -10,6 +10,8 @@
 #  [nama_file_tanpa_.jpg]
 #  waktu = pagi / siang / sore / malam  → suasana yang tergambar di gambar aslinya
 #          tetap                         → tidak pernah diubah (kenangan, adegan khusus)
+#  tempat = dalam / luar  → malam di ruang DALAM = lampu kuning hangat, malam di LUAR = cahaya bulan kebiruan
+#          (bawaan: luar)
 #
 #  Gambar versi khusus (lebih bagus dari pewarnaan otomatis) boleh ditambahkan kapan saja:
 #    latar/rumah_warung_malam.jpg, latar/rumah_warung_sore.jpg, dst.
@@ -18,156 +20,204 @@
 
 [kamar_pagi]
 waktu = pagi
+tempat = dalam
 
 [plafon]
 waktu = tetap
+tempat = dalam
 
 [ruang_tengah]
 # gambar dasar = suasana sore; versi lain: ruang_tengah_pagi / _siang / _malam
 waktu = sore
+tempat = dalam
 
 [ruang_makan]
 # gambar dasar = suasana sore; versi lain: ruang_makan_pagi / _siang / _malam
 waktu = sore
+tempat = dalam
 
 [rumah_warung]
 waktu = pagi
+tempat = luar
 
 [gudang_ikan]
 waktu = siang
+tempat = luar
 
 [kota_kecil]
 waktu = sore
+tempat = luar
 
 [sekolah]
 waktu = tetap
+tempat = dalam
 
 [stasiun_hujan]
 waktu = tetap
+tempat = luar
 
 [stasiun_desa]
 waktu = pagi
+tempat = luar
 
 [dermaga_malam]
 # versi malam dari dermaga (dermaga.jpg = siang, dermaga_pagi.jpg, dermaga_sore.jpg)
 waktu = malam
+tempat = luar
 
 [kota_besar]
 waktu = sore
+tempat = luar
 
 [kos_kamar]
 waktu = malam
+tempat = dalam
 
 [kos_cendana]
 waktu = sore
+tempat = dalam
 
 [kos_pusat]
 waktu = sore
+tempat = dalam
 
 [kelas_sma]
 waktu = pagi
+tempat = dalam
 
 [stasiun_besar]
 waktu = sore
+tempat = dalam
 
 [toko_buku]
 waktu = malam
+tempat = dalam
 
 [taman_kota]
 waktu = sore
+tempat = luar
 
 # ---- lokasi baru (gambar latar+orang ikut waktu lokasinya) ----
 [dermaga]
 waktu = siang
+tempat = luar
 
 [lapangan]
 waktu = siang
+tempat = luar
 
 [dermaga_pagi]
 waktu = pagi
+tempat = luar
 
 [dermaga_sore]
 waktu = sore
+tempat = luar
 
 [pasar_lama]
 waktu = pagi
+tempat = luar
 
 [pelabuhan]
 waktu = sore
+tempat = luar
 
 # ---- rumah: ruang tengah dengan orang & kamar baru ----
 [ruang_tengah__ayah]
 waktu = sore
+tempat = dalam
 
 [ruang_tengah__ibu_laras]
 waktu = malam
+tempat = dalam
 
 [ruang_tengah__ibu]
 waktu = malam
+tempat = dalam
 
 [kamar_ayah_ibu]
 waktu = sore
+tempat = dalam
 
 [kamar_laras]
 waktu = sore
+tempat = dalam
 
 [kamar_laras__laras]
 waktu = sore
+tempat = dalam
 
 [kamar_laras__laras_tidur]
 waktu = malam
+tempat = dalam
 
 # ---- ruang makan, dapur, halaman belakang (gambar pose "<nama>-<id><n>" mengikuti gambar dasarnya) ----
 [ruang_makan__ayah_ibu_laras]
 waktu = malam
+tempat = dalam
 
 [ruang_makan__ayah]
 waktu = siang
+tempat = dalam
 
 # sarapan hari libur: Laras masih tidur
 [ruang_makan__ayah_ibu]
 waktu = pagi
+tempat = dalam
 
 # sarapan bertiga hari Minggu / libur sekolah: Laras berbaju rumah (dipilih otomatis; versi hari sekolah = ruang_makan__ayah_ibu_laras_pagi)
 [ruang_makan__ayah_ibu_laras_pagi_libur]
 waktu = pagi
+tempat = dalam
 
 # Laras makan sendiri (sarapan libur 07:30, makan siang 13:00), baju rumah
 [ruang_makan__laras]
 waktu = pagi
+tempat = dalam
 
 [dapur]
 waktu = sore
+tempat = dalam
 
 [dapur__ibu]
 waktu = sore
+tempat = dalam
 
 [halaman_belakang]
 waktu = sore
+tempat = luar
 
 [halaman_belakang__ayah]
 waktu = pagi
+tempat = luar
 
 [cg_ibu_jatuh_dapur]
 waktu = tetap
+tempat = dalam
 
 [cg_ibu_sumur]
 waktu = tetap
+tempat = luar
 
 [cg_ayah_sumur_malam]
 waktu = tetap
+tempat = luar
 
 [cg_laras_wc_malam]
 waktu = tetap
+tempat = luar
 
 # ---- gambar saat kegiatan (sudut pandang pemain, aktivitas.txt kolom "latar") ----
 # meja belajar: gambar dasar sore (lampu menyala); versi malam = meja_belajar_malam
 [meja_belajar]
 waktu = sore
+tempat = dalam
 
 [buku_harian]
 waktu = sore
+tempat = dalam
 
 # kaleng kenangan: cahaya lampu dalam ruangan, tidak diwarnai ulang
 [kenangan_gelang]
 waktu = tetap
+tempat = dalam

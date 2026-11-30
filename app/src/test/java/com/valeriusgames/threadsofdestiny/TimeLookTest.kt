@@ -48,6 +48,19 @@ class TimeLookTest {
         assertTrue(c.all { it <= 135 })
     }
 
+    @Test fun indoorNightIsLampLitWarmOutdoorIsMoonlight() {
+        val room = intArrayOf(200, 190, 175)
+        val dalam = TimeLook.apply(TimeLook.matrix("sore", "malam", dalam = true)!!, room)
+        val luar = TimeLook.apply(TimeLook.matrix("sore", "malam", dalam = false)!!, room)
+        assertTrue("dalam lebih gelap dari aslinya", bright(dalam) < 0.85 * room.sum())
+        assertTrue("dalam hangat: merah > biru", dalam[0] > dalam[2] + 20)
+        assertTrue("luar kebiruan", luar[2] > luar[0])
+        // siang/pagi/sore tidak terpengaruh dalam/luar
+        val a = TimeLook.matrix("sore", "pagi", dalam = true)!!
+        val b = TimeLook.matrix("sore", "pagi", dalam = false)!!
+        assertTrue(a.contentEquals(b))
+    }
+
     @Test fun eveningIsWarm() {
         val c = TimeLook.apply(TimeLook.matrix("siang", "sore")!!, intArrayOf(180, 180, 180))
         assertTrue(c[0] > c[2] + 30)

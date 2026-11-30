@@ -1783,7 +1783,10 @@ class GameActivity : Activity() {
         // jadi keping (lapisan 2) selalu diwarnai sama persis dengan latarnya (lapisan 1)
         val plain = file.substringBefore('+').substringBefore('-')
         if (stripTimeVariant(plain) != plain) return null
-        return TimeLook.matrix(gameData.backgroundTimes[plain] ?: gameData.backgroundTimes[base], timeKey())
+        return TimeLook.matrix(
+            gameData.backgroundTimes[plain] ?: gameData.backgroundTimes[base], timeKey(),
+            dalam = base in gameData.backgroundIndoor || plain in gameData.backgroundIndoor,
+        )
     }
 
     /** Warna rata-rata gambar latar yang tampil (sebelum diwarnai jam), untuk pewarnaan karakter. */

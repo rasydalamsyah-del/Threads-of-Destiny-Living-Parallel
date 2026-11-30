@@ -16,6 +16,8 @@ object TimeLook {
         "siang" to Look(floatArrayOf(1f, 1f, 1f), floatArrayOf(0f, 0f, 0f), 1.0f),
         "sore" to Look(floatArrayOf(1.08f, 0.9f, 0.72f), floatArrayOf(10f, 0f, -6f), 0.95f),
         "malam" to Look(floatArrayOf(0.42f, 0.48f, 0.70f), floatArrayOf(0f, 4f, 22f), 0.65f),
+        // malam di ruang DALAM: lampu kuning menyala (disamakan dengan ruang_tengah_malam.jpg dll.)
+        "malam_dalam" to Look(floatArrayOf(0.80f, 0.64f, 0.47f), floatArrayOf(4f, 2f, 0f), 0.9f),
     )
 
     val IDENTITY: FloatArray get() = floatArrayOf(
@@ -26,14 +28,15 @@ object TimeLook {
     )
 
     /**
-     * Matriks untuk menampilkan gambar berwaktu [base] pada waktu [target].
+     * Matriks untuk menampilkan gambar berwaktu [base] pada waktu [target]. [dalam] = ruang dalam (malamnya berlampu).
      * null = tidak perlu diubah (sama, "tetap", atau tidak dikenal).
      * Gambar malam tidak dibuat terang (hasilnya akan pucat) — hanya malam→malam yang dipakai apa adanya.
      */
-    fun matrix(base: String?, target: String?): FloatArray? {
+    fun matrix(base: String?, target: String?, dalam: Boolean = false): FloatArray? {
         if (base == null || target == null || base == target || base == "tetap") return null
         val b = looks[base] ?: return null
-        val t = looks[target] ?: return null
+        // ruang dalam di malam hari: lampu hangat, bukan cahaya bulan kebiruan
+        val t = looks[if (dalam && target == "malam") "malam_dalam" else target] ?: return null
         if (base == "malam") return null
         var m = IDENTITY
         // kembalikan ke siang: (c - off) / scale, lalu saturasi 1/sat

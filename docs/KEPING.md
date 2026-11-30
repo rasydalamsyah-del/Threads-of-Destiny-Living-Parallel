@@ -108,13 +108,36 @@ Ia **tidak** bisa memindahkan arah matahari atau mengganti langit di jendela.
 
 ## 4. Status gambar sekarang (30 Nov 2026)
 
-Sudah jadi keping: **Laras belajar** (`kamar_laras`, `kamar_laras_malam`).
+Cek kapan saja: `python3 tools/cek_cahaya.py --gambar cek.jpg` → angka terang/hangat semua lokasi di keempat jam
+dan gambar perbandingannya (persis seperti yang tampil di game).
 
-Warna sudah disamakan (`tools/samakan_cahaya.py`, acuan pagi = `ruang_makan_pagi`, siang = `ruang_tengah_siang`,
-malam = `ruang_tengah_malam`): dapur pagi/siang/malam (+ Ibu memasak pagi & posenya), kamar Laras pagi/siang/malam
-(+ Laras siang/malam), ruang tengah pagi, ruang makan siang/malam. Halaman belakang (luar ruangan) sengaja tidak diubah.
+**Sudah dikerjakan**
+- `data/latar.txt` punya `tempat = dalam / luar`. Malam di ruang **dalam** = lampu kuning hangat
+  (sama dengan ruang_tengah_malam.jpg), malam di **luar** = cahaya bulan kebiruan. Dulu semua malam biru,
+  jadi kamarmu, kamar Ayah-Ibu, kos, kelas, dan stasiun tampak beda dengan ruang tengah/dapur/kamar Laras.
+- Semua latar disamakan ke target terang & kehangatan per jam (`tools/samakan_cahaya.py --semua`), termasuk gambar
+  berisi orang dan keping dari ruangan & jam yang sama. Hasil (terang / hangat):
 
-Perlu dibuat ulang dengan inpainting (AI dulu menggambar ulang seluruh ruangan, jadi tidak bisa dipotong bersih):
+  | jam | ruang dalam | luar |
+  |---|---|---|
+  | pagi | 49–55 / +9…+16 | 45–58 / +9…+15 |
+  | siang | 47–61 / +4…+11 | 43–58 / +2…+10 |
+  | sore | 46–51 / +23…+29 | 42–54 / +21…+27 |
+  | malam | 34–38 / +18…+23 | 23–30 / −7…−27 |
+
+- Keping: **Laras belajar** (`kamar_laras`, `kamar_laras_malam`).
+
+**Masih perlu gambar baru** (warna tidak bisa dibetulkan, isi gambarnya yang salah jam):
+
+| Gambar | Masalah | Yang dibuat |
+|---|---|---|
+| `kos_kamar`, `toko_buku` | gambar malam dipakai sepanjang hari | versi `_pagi` / `_siang` (dari gambar yang sama, image-to-image) |
+| `kota_besar` | langit biru senja di semua jam (dilewati alat) | versi `_pagi` / `_siang` / `_malam` |
+| `taman_kota`, `pelabuhan`, `kos_cendana`, `kos_pusat`, `stasiun_besar` | langit matahari terbenam di jendela/latar saat pagi & siang | versi `_pagi` / `_siang` |
+| `dapur_pagi` | jendela menampilkan langit malam | buat ulang dari induk `dapur.jpg` |
+| ruang dengan sinar matahari dari jendela (`kamar_ayah_ibu`, `kamar_pagi`, `kelas_sma`, ...) | arah & panjang bayangan sama di semua jam | versi jam bila ingin sempurna (aturan arah matahari di bagian 3) |
+
+Gambar aktivitas yang perlu dibuat ulang dengan inpainting (AI dulu menggambar ulang seluruh ruangan, jadi tidak bisa dipotong bersih):
 
 | Gambar lama | Jadi keping |
 |---|---|
@@ -128,6 +151,6 @@ Perlu dibuat ulang dengan inpainting (AI dulu menggambar ulang seluruh ruangan, 
 
 Juga perlu diselaraskan (versi jam bergeser dari induknya): `ruang_makan` ↔ `ruang_makan_pagi/_siang/_malam`,
 `dapur` ↔ `dapur_pagi/_siang/_malam`, `halaman_belakang` ↔ versi jamnya, `ruang_tengah` ↔ versi jamnya.
-Jendela `dapur_pagi.jpg` masih menampilkan langit malam — buat ulang dari induk `dapur.jpg` dengan aturan pagi di atas.
 
+Setelah gambar baru masuk: jalankan `python3 tools/samakan_cahaya.py --semua` lagi, lalu cek dengan `tools/cek_cahaya.py`.
 Setelah keping sebuah lokasi lengkap, gambar lama `latar/<lokasi>__*.jpg` boleh dihapus.
